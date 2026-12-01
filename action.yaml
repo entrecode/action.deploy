@@ -14,6 +14,10 @@ inputs:
     description: 'Private key of that GitHub App (e.g. secrets.GITOPS_APP_PRIVATE_KEY)'
     required: false
     default: ''
+  APP_USER_ID:
+    description: 'User ID of the App bot user, used for the commit email (entrecode-deploy-bot[bot] = 362003615)'
+    required: false
+    default: '362003615'
   NAMESPACE:
     description: 'Namespace'
     required: true
@@ -62,15 +66,6 @@ runs:
       private-key: ${{ inputs.APP_PRIVATE_KEY }}
       owner: entrecode
       repositories: ec.argocd
-
-  - name: Get GitHub App bot user
-    id: app-user
-    if: steps.app-token.outputs.token != ''
-    run: echo "id=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)" >> "$GITHUB_OUTPUT"
-    shell: bash
-    env:
-      GH_TOKEN: ${{ steps.app-token.outputs.token }}
-      APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
 
   - uses: actions/checkout@v6
     with:
@@ -162,7 +157,7 @@ runs:
       SERVICES: ${{ inputs.SERVICES }}
       NAME: ${{ inputs.NAME }}
       APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
-      APP_USER_ID: ${{ steps.app-user.outputs.id }}
+      APP_USER_ID: ${{ inputs.APP_USER_ID }}
       PUSHER_NAME: ${{ github.event.pusher.name }}
       PUSHER_EMAIL: ${{ github.event.pusher.email }}
 

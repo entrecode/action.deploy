@@ -34,6 +34,7 @@ Credentials: either `APP_ID` + `APP_PRIVATE_KEY` (preferred) or `PAT` (legacy fa
 |--------------------|----------|-----------------------------------------------------------------------|
 | `APP_ID`           | String   | ID of the GitHub App `entrecode-deploy-bot` (org variable `GITOPS_APP_ID`) |
 | `APP_PRIVATE_KEY`  | String   | Private key of that App (org secret `GITOPS_APP_PRIVATE_KEY`)         |
+| `APP_USER_ID`      | String   | Optional: user ID of the App's bot user for the commit email (default `362003615` = `entrecode-deploy-bot[bot]`) |
 | `PAT`              | String   | Legacy: Personal Access Token, only used if the App inputs are empty  |
 | `NAMESPACE`        | String   | Namespace of the project                                              |
 | `NAME`             | String   | Name of the project                                                   |
