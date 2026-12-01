@@ -139,8 +139,24 @@ runs:
         echo "No changes – Commit is skipped."
         exit 0
       fi
-      git pull --rebase
-      git push
+      # Several repos deploy at the same time: if main moved meanwhile, rebase and try again.
+      for attempt in 1 2 3 4 5; do
+        if ! git pull --rebase; then
+          git rebase --abort || true
+          echo "::error::Rebase onto ec.argocd main failed (conflict on the same version.yaml?)"
+          exit 1
+        fi
+        if git push; then
+          exit 0
+        fi
+        if [[ ${attempt} -lt 5 ]]; then
+          WAIT=$(( attempt * 2 + RANDOM % 5 ))
+          echo "Push rejected (attempt ${attempt}), retrying in ${WAIT}s"
+          sleep "${WAIT}"
+        fi
+      done
+      echo "::error::Push to ec.argocd failed after 5 attempts"
+      exit 1
     shell: bash
     env:
       SERVICES: ${{ inputs.SERVICES }}
