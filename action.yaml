@@ -3,7 +3,7 @@ description: 'set node version and node sha before committing changes and deploy
 
 inputs:
   PAT:
-    description: 'PAT from repo (fallback if APP_ID/APP_PRIVATE_KEY are not set)'
+    description: 'Deprecated and ignored (v17). Use APP_ID and APP_PRIVATE_KEY'
     required: false
     default: ''
   APP_ID:
@@ -51,15 +51,14 @@ runs:
   using: 'composite'
   steps:
   - name: Check credentials
-    if: (inputs.APP_ID == '' || inputs.APP_PRIVATE_KEY == '') && inputs.PAT == ''
+    if: inputs.APP_ID == '' || inputs.APP_PRIVATE_KEY == ''
     run: |
-      echo "::error::Either APP_ID and APP_PRIVATE_KEY or PAT must be set"
+      echo "::error::APP_ID and APP_PRIVATE_KEY must be set (org variable GITOPS_APP_ID, org secret GITOPS_APP_PRIVATE_KEY). PAT is no longer supported"
       exit 1
     shell: bash
 
   - name: Create GitHub App token
     id: app-token
-    if: inputs.APP_ID != '' && inputs.APP_PRIVATE_KEY != ''
     uses: actions/create-github-app-token@v2
     with:
       app-id: ${{ inputs.APP_ID }}
@@ -70,7 +69,7 @@ runs:
   - uses: actions/checkout@v6
     with:
       repository: entrecode/ec.argocd
-      token: ${{ steps.app-token.outputs.token || inputs.PAT }}
+      token: ${{ steps.app-token.outputs.token }}
       ref: main
 
   - name: run yq eval node
