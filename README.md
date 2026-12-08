@@ -50,4 +50,32 @@ With the App inputs the action creates a short-lived installation token for `ent
 
 ## dynamic yq paths
 
-The action defaults to the path `.node.version` and `.node.gitsha` in `version.yaml` to update the versions. If you want to use a different path in `version.yaml`, you can use `SERVICES` variable. Simply add your list of services as a comma separated list and add your custom path seperated by colon. For example: `cronjobA:.my.custom.path,cronjobB:.my.custom.path2`. If you omit the path for any service, the default path will be used.
+The action writes the version and the git SHA into `version.yaml` of the app (`apps/<env>/<NAMESPACE>/<name>/version.yaml` in ec.argocd). Without a path it uses `.node`, or `.service` if the app's `Chart.yaml` has a dependency `name: service` without alias.
+
+If you want to use a different path in `version.yaml`, you can use `SERVICES` variable. Simply add your list of services as a comma separated list and add your custom path seperated by colon. For example: `cronjobA:.my.custom.path,cronjobB:.my.custom.path2`. If you omit the path for any service, the default path will be used.
+
+## node and service chart
+
+The keys depend on the Helm chart behind the path. The action reads the app's `Chart.yaml` and looks for the dependency whose `alias` (or `name`, if it has no alias) matches the path:
+
+| Chart behind the path | Written keys                          |
+|-----------------------|---------------------------------------|
+| `service`             | `<path>.image.tag`, `<path>.gitsha`   |
+| anything else         | `<path>.version`, `<path>.gitsha`     |
+
+Examples:
+
+- `NAME: dssv-api` with dependency `service` → `.service.image.tag`, `.service.gitsha`
+- `SERVICES: hec-render:.api` with dependency `alias: api, name: service` → `.api.image.tag`, `.api.gitsha`
+- `SERVICES: hec-render:.worker` with dependency `alias: worker, name: node` → `.worker.version`, `.worker.gitsha`
+- `NAME: some-app` with dependency `node` or without `Chart.yaml` → `.node.version`, `.node.gitsha`
+
+So service repos need no change when their app moves from the `node` to the `service` chart.
+
+## tests
+
+```bash
+test/update-version.test.sh
+```
+
+Needs bash and [yq](https://github.com/mikefarah/yq) v4.

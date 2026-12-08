@@ -72,33 +72,26 @@ runs:
       token: ${{ steps.app-token.outputs.token }}
       ref: main
 
-  - name: run yq eval node
+  - name: Update version.yaml
     run: |
+      # Chart "service" gets <path>.image.tag, every other chart <path>.version (see scripts/update-version.sh)
+      APPS_DIR="apps/${{ inputs.env }}/${{ inputs.NAMESPACE }}"
       if [[ -n ${SERVICES} ]]; then
         IFS="," read -r -a SRV <<< "${SERVICES}"
         for I in "${SRV[@]}"; do
           IFS=":" read -r SERVICE YQ_PATH <<< "${I}"
-          YQ_PATH=${YQ_PATH:-.node}
-          VERSION_FILE="apps/${{ inputs.env }}/${{ inputs.NAMESPACE }}/${SERVICE}/version.yaml"
-          if [[ ! -f "${VERSION_FILE}" ]]; then
-            echo "::warning::Skipping ${SERVICE}: ${VERSION_FILE} does not exist yet"
-            continue
-          fi
-          VERSION=${YQ_PATH}.version GITSHA=${YQ_PATH}.gitsha yq eval -i 'eval(strenv(VERSION)) = "${{ inputs.version }}" | eval(strenv(GITSHA)) = "${{ github.sha }}"' "${VERSION_FILE}"
+          "${ACTION_PATH}/scripts/update-version.sh" "${APPS_DIR}/${SERVICE}" "${YQ_PATH}" "${VERSION}" "${GITHUB_SHA}"
         done
       fi
       if [[ -n ${NAME} ]]; then
-        VERSION_FILE="apps/${{ inputs.env }}/${{ inputs.NAMESPACE }}/${{ inputs.NAME }}/version.yaml"
-        if [[ ! -f "${VERSION_FILE}" ]]; then
-          echo "::warning::Skipping ${{ inputs.NAME }}: ${VERSION_FILE} does not exist yet"
-        else
-          yq eval -i '.node.version = "${{ inputs.version }}" | .node.gitsha = "${{ github.sha }}"' "${VERSION_FILE}"
-        fi
+        "${ACTION_PATH}/scripts/update-version.sh" "${APPS_DIR}/${NAME}" "" "${VERSION}" "${GITHUB_SHA}"
       fi
     shell: bash
     env:
       SERVICES: ${{ inputs.SERVICES }}
       NAME: ${{ inputs.NAME }}
+      VERSION: ${{ inputs.version }}
+      ACTION_PATH: ${{ github.action_path }}
 
   - name: Commit changes
     run: |
